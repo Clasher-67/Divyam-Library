@@ -1,0 +1,160 @@
+===== v28: security, age check, consent and policies =====
+
+FILES IN THIS PACKAGE
+  site/index.html                 the website
+  functions/_middleware.js        security headers and a fresh script nonce for every page (new)
+  functions/api/[[path]].js       the API: sign-in, age check, limits, content and business details
+  schema.sql                      database tables (run it again: adds rate_limits, mail_limits, consents)
+  DEPLOY.txt                      these notes
+wrangler.toml is NOT in this package. Keep your own copy with the real database ID.
+
+1. DATABASE
+  npx wrangler d1 execute divyam-library --remote --file=schema.sql
+Safe to run again. Run it once for each database.
+
+2. SETTINGS (Pages project > Settings > Environment variables, or wrangler pages secret put)
+  Secrets:
+    OPERATOR_KEY        at least 16 random characters. Signs the owner in. Changing it also resets the
+                        rate-limit counters.
+    RESEND_API_KEY      sends confirmation and reset emails
+    GOOGLE_TRANSLATE_KEY  Cloud Translation key (needs billing enabled)
+  Plain values:
+    MAIL_FROM           a sender address on your verified Resend domain
+    GOOGLE_CLIENT_ID    the public Google client ID (not the client secret)
+  Optional:
+    MYMEMORY_EMAIL, LIBRETRANSLATE_URL, LIBRETRANSLATE_KEY
+  Bindings (Pages > Settings > Bindings):
+    D1 database   variable name DB
+    R2 bucket     variable name BOOKS
+
+3. DEPLOY
+Upload the package the same way you did for v27, with index.html at the root of the deployed
+folder and functions/ beside it. Deploy each project with --branch production.
+
+4. WHAT CHANGES FOR READERS
+  - The sign-in cookies are renamed (__Host-dl_user and __Host-dl_op). Everyone is signed out once.
+  - Readers stay signed in for 14 days. The owner stays signed in for 12 hours.
+  - Sign-up asks for an age (13 or older; the age is not stored) and agreement to the terms.
+  - Confirmation links last 5 minutes. A reader can send up to 3, then waits 2 minutes.
+  - Reset links last 2 minutes. A new one needs 60 seconds, and at most 3 an hour.
+  - Terms of Service, Privacy Policy and Cookies Policy appear in the footer. The owner can edit them there.
+  - Business details appear under the story in the footer. The owner can edit them there.
+  - The cookie banner offers Accept all, Deny all and Configure. Denying removes the stored preferences.
+
+5. CHECK AFTER DEPLOY
+  curl -sI https://YOUR-SITE/ | grep -i "content-security-policy\|strict-transport\|x-frame\|nosniff"
+You should see a content-security-policy header with a nonce, plus HSTS, X-Frame-Options and nosniff.
+Open the site in a private window: the cookie banner should appear, and the footer links should open.
+
+6. KNOWN LIMITS
+  - Google sign-in, Resend email and the PDF reader's CDN file were not tested live in the build.
+    Test them after deploy.
+  - The Apple sign-in button has no server endpoint yet, so it stays unavailable.
+  - Applications and book uploads are saved in the reader's own browser, not on the server.
+  - The Terms, Privacy and Cookies texts are starting templates. Have a lawyer review them before launch.
+
+===== v29: text and layout units =====
+Text now uses rem, so the browser's text-size setting changes the site. Layout widths use %, vw or
+min(rem, 100%). Borders, outlines, radii, shadows and media-query breakpoints stay in px.
+Letter-spacing and component padding use em, so they scale with their own text.
+At the default text size the page looks the same as v28. Check it at a larger text size in your browser's
+font settings: the headings and text should grow, with no sideways scrolling on a phone.
+
+===== v30: Designs and a smoother light/dark switch =====
+A Designs tab sits under the colour wheel in the top-right corner. It opens a panel with 22 looks, each shown
+as a live sample, taken from the reel "Design Styles You Should Know": Claymorphism, Cybercore, Neo-brutalism,
+Scrapbook, Surrealism, Y2K aesthetic, Pixel art, Synthwave, Glassmorphism, Neumorphism, Bento grid, Editorial,
+Swiss, Minimalism, Maximalism, Luxury typography, Conceptual sketch, Ethereal, Bohemian, Victorian, Cyberpunk and
+Wabi-sabi. "Divyam classic" keeps the current look. The chosen design is remembered on the device under the
+preferences setting, so it is removed when a reader denies preferences in the cookie settings.
+The colour wheel still sets the colours. The Designs tab is hidden in the minimalistic view.
+Switching dark and light mode now starts at once, with a short neutral wash that covers the change.
+New Google Fonts families are loaded for the designs; the Content-Security-Policy is unchanged.
+Check: open Designs, pick each look, then switch dark and light mode in both views.
+
+===== v31: Designs box, Minimalistic in Designs, and distinct designs =====
+The Designs box sits under the colour wheel, in the top-right corner. It opens a panel with 24 choices.
+Minimalistic is one of them: picking it switches to the black-and-white view, and picking a design leaves it.
+Every design has its own type, corners, borders, shadows, surfaces and background. Fixed palettes: Cybercore,
+Synthwave and Cyberpunk stay dark; Swiss stays light; Victorian stays parchment; Wabi-sabi keeps its warm neutrals.
+Check: open Designs, pick each look, pick Minimalistic and then a design, and reload the page.
+
+===== v32: one Minimalistic choice, separate previews, light and dark for every design =====
+The Minimalistic slider has left the header. It is now the second choice in the Designs panel.
+Picking one look no longer changes the others in the panel: each preview has its own look.
+Every design has a light and a dark version. The header's dark and light switch works for all of them.
+Divyam classic still follows the colour wheel. The other looks use their own colours, so the wheel does not change them.
+Picking Minimalistic keeps the chosen look for next time; leaving Minimalistic brings it back.
+Checks run before release: no leftover slider; no preview changes when another look is picked; each look
+has a distinct light and dark version; every text pair in the previews meets 4.5:1 contrast; OCR reads the
+title and buttons on all 48 previews; the page has no console errors and no sideways scroll at 390px.
+Check: open Designs, pick a look, check the others stay the same, switch dark and light, pick Minimalistic, then reload.
+
+===== v33: colour wheel hidden inside a design =====
+The Theme button with the colour wheel is hidden while a design is chosen, the same as in the minimalistic view.
+It returns when Divyam classic is chosen, where the wheel still sets the colours.
+Check: pick a design, confirm the wheel button is gone; pick Divyam classic, confirm it is back.
+
+===== v34: Designs tab stays in the header =====
+The Designs tab now sits inside the header's top-right pill, beside Dark mode, Tools and Theme. It no longer
+floats under the header, so it no longer shows over the books when the page scrolls. The Designs panel opens
+below the pill and stays on screen on phones.
+Check: scroll down a long shelf on desktop and on a phone; the Designs tab should move with the header and never
+appear over the books. Open Designs on a phone and check the panel fits the screen.
+
+===== v35: preview alignment =====
+Surrealism: the button and chip corners were too round for their height, so the lettering was cut at the corners. Corners now stay inside the text.
+Bohemian: the arched corners cut through the card text. Cards now have flatter, rounded corners. The arched look is gone from the panel preview and from the page's cards in that design.
+Check: open Designs, look at the Surrealism and Bohemian previews, and open the Bohemian design on the page to see the cards.
+
+===== v36: homepage-style design previews =====
+The preview in each Designs tile now shows the top of the real homepage: the heading, the search bar with "All genres",
+the "Browse the collection", "Subscribe for free" and "Surprise me" buttons, the "Books in library" and "Recently opened"
+stat tiles, and a "Continue reading" band. The earlier invented book cards are gone. Covers are plain placeholders, and the
+only real book on the site is still keph101. The "Continue reading" band is shown as an example; the site itself hides it
+until there is reading history.
+Bohemian: arches are kept, and the cards are taller. This replaces the flatter corners from v35.
+Surrealism: corners kept inside the text. Scrapbook: the reading band is straight; the stat cards keep their tilt.
+Claymorphism: the muted text colour is darker, so the stat text meets 4.5:1 contrast.
+Alignment: each preview's text, buttons, search bar, stat tiles and band start on the same edge in all 24 designs, and
+no shape cuts through text. Checked with OCR and by measuring the layout in light and dark.
+Known limit: the OCR reader misses the "Browse the collection" label on a few pale or gradient buttons. Those labels were
+read by eye on the contact sheet; they are legible.
+Known limit: the preview tiles are taller now, so the Designs panel is longer; scroll inside it to see all 24.
+Check: open Designs on desktop and phone; look at each preview in light and dark; open Bohemian to see the taller cards.
+
+===== v37: design order, and the operator can edit the designs =====
+Order of the looks: Classic, Bohemian, Victorian, Scrapbook, Luxury typography, Wabi-sabi, Minimalistic, Minimalism,
+Editorial design, Swiss design, Conceptual sketch, Neo-brutalism, Pixel art, Cyberpunk, Maximalism, Cybercore, Surrealism,
+Synthwave, Glassmorphism, Ethereal, Y2K aesthetic, Claymorphism, Neumorphism, Bento grid.
+Operator mode only: an Edit button at the top of the Designs panel. In edit mode, each look has Move up, Move down,
+Hide from readers and Edit look. Edit look changes the name and the light and dark colours (background, panel, text,
+muted text and accent). The text and accent colours must be readable: Save stays off until every text pair meets 4.5 to 1.
+Divyam classic keeps its colours from the colour wheel, so only its name can be changed, and it cannot be hidden.
+Saving stores the settings on the server, so every reader sees the same panel. Save for all readers, Discard or Done.
+Server: the saved settings go in the existing site_text table under the key "designs". No new table is needed. Deploy the
+functions folder with the site, as for v33 onwards. The server checks the order, the names, the hex colours, the text
+contrast and that Classic is not hidden or recoloured.
+Check: sign in as the operator; open Designs; press Edit; move a look, hide one, change a colour, Save; reload as a reader
+and open Designs: the order, hidden looks, names and colours should match what was saved.
+Limits: editing changes the five main colours only. Other colours of the look keep the look's own values. A reader who
+already has a hidden look selected keeps it until they choose another.
+
+v38 changes
+  - The cookie settings sheet now opens above the cookie banner.
+  - Opening Tools closes the Designs and Theme popovers, and opening Designs or Theme closes Tools.
+  - When Resend refuses an email, the reason is written to the Pages log.
+    To see it: npx wrangler pages deployment tail --project-name=<project>
+  - No schema change and no new secrets.
+
+v39 changes
+  - Books up to 95 MB are sent to the server (R2 bucket BOOKS). Larger files stay only on the device that added them.
+  - The limit is set in two places, so change both if you ever raise it again:
+    site/index.html (SERVER_BOOK_MAX) and functions/api/[[path]].js (BOOK_MAX_BYTES).
+  - Cloudflare's free plan accepts up to 100 MB per request, so 95 MB leaves room for the form data.
+  - No schema change and no new secrets.
+
+v40 changes
+  - The browser tab now shows the Divyam logo. The old tab icon was corrupt, which is why a globe appeared.
+    The icon is site/favicon.png. Keep that file in the site folder.
+  - No schema change, no new secrets.
